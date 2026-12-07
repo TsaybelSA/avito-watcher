@@ -1,0 +1,23 @@
+services:
+  avito-watcher:
+    build: .
+    image: ghcr.io/tsaybelsa/avito-watcher:${AVITO_TAG:-latest}
+    container_name: avito-watcher
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - TZ=${TZ:-Europe/Moscow}
+    volumes:
+      - ./data:/app/data
+      - ./config.yaml:/app/config.yaml:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "python", "-m", "app", "--healthcheck"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 120s

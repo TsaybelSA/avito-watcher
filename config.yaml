@@ -1,0 +1,30 @@
+timezone: Europe/Moscow
+
+poll:
+  default_interval_min: 10
+  jitter_sec: 60
+  max_pages: 1
+  quiet_hours: null
+  request_timeout_sec: 40
+  max_pow_seconds: 120
+
+notify:
+  mode: per_item
+  with_photo: true
+  max_per_minute: 15
+  digest_every_min: 60
+
+storage:
+  retention_days: 30
+
+# Эти поиски используются только при первом запуске (пустая таблица searches).
+# Дальше управление — через Telegram-бота. Ссылки m.avito.ru нормализуются в www.
+queries:
+  - name: "homepod-2-mo"
+    url: "https://www.avito.ru/moskovskaya_oblast/audio_i_video/category-apple-homepod-2?s=104"
+    enabled: true
+    interval_min: 10
+    exclude_words: []
+    min_price: null
+    max_price: null
+    require_photo: false

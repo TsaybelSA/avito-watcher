@@ -1,0 +1,16 @@
+.venv/
+data/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+*.db
+*.db-journal
+*.log
+heartbeat
+cookies*.json
+.pytest_cache/
+.DS_Store
+probe_*.html
+probe_*.py
