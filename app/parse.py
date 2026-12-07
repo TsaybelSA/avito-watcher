@@ -27,14 +27,34 @@ def _iter_states(html: str):
             continue
 
 
+def _is_listing(item: dict) -> bool:
+    return bool(item.get("id")) and item.get("type") in (None, "item")
+
+
 def extract_items(html: str) -> list[dict]:
     for state in _iter_states(html):
         try:
-            raw_items = state["loaderData"]["data"]["catalog"]["items"]
+            catalog = state["loaderData"]["data"]["catalog"]
         except (KeyError, TypeError):
             continue
-        if isinstance(raw_items, list):
-            return [normalize(item) for item in raw_items]
+        if not isinstance(catalog, dict):
+            continue
+        raw_items = catalog.get("items")
+        if not isinstance(raw_items, list):
+            continue
+        raw_extra = catalog.get("extraBlockItems")
+        extra_items = raw_extra if isinstance(raw_extra, list) else []
+        combined = [item for item in raw_items if _is_listing(item)]
+        combined += [item for item in extra_items if _is_listing(item)]
+        seen: set[str] = set()
+        unique: list[dict] = []
+        for item in combined:
+            item_id = str(item["id"])
+            if item_id in seen:
+                continue
+            seen.add(item_id)
+            unique.append(item)
+        return [normalize(item) for item in unique]
     raise ParseError("no catalog items found in page state")
 
 
@@ -54,6 +74,8 @@ def extract_search_meta(html: str) -> dict:
         return {
             "name": name,
             "count": data.get("totalCount") or data.get("count") or 0,
+            "main_count": data.get("mainCount") or 0,
+            "extra_count": data.get("extraCount") or 0,
             "query": str(core.get("query") or ""),
             "location": str(core.get("locationName") or ""),
         }

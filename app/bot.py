@@ -562,17 +562,21 @@ class BotRunner(threading.Thread):
         )
         return (slug or "Поиск Авито")[:80]
 
-    def _probe(self, url: str) -> tuple[str, int, bool, str]:
+    def _probe(self, url: str) -> tuple[str, str, bool, str]:
         try:
             page = self.avito.get_html(url)
             meta = extract_search_meta(page)
-            count = len(extract_items(page))
+            count = meta.get("count") or len(extract_items(page))
+            extra = int(meta.get("extra_count") or 0)
+            count_text = str(count)
+            if extra:
+                count_text += f" (из них {extra} в других городах)"
             name = meta.get("name") or self._guess_name(url)
-            return name[:80], count, True, ""
+            return name[:80], count_text, True, ""
         except (FetchError, ParseError) as exc:
-            return self._guess_name(url), 0, False, str(exc)
+            return self._guess_name(url), "0", False, str(exc)
         except Exception as exc:
-            return self._guess_name(url), 0, False, str(exc)
+            return self._guess_name(url), "0", False, str(exc)
 
     def _unique_name(self, base: str) -> str:
         base = (base or "Поиск").strip()[:80]
