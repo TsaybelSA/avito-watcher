@@ -5,7 +5,7 @@ import random
 import signal
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from .config import Config, QueryConfig
 from .fetch import AvitoClient, BlockedError, FetchError
@@ -165,6 +165,31 @@ class Runner:
             return False
         return True
 
+    def _split_stale(self, items: list[dict]) -> tuple[list[dict], list[dict]]:
+        hours = self.cfg.notify.max_age_hours
+        if not hours:
+            return items, []
+        cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+        fresh: list[dict] = []
+        stale: list[dict] = []
+        for item in items:
+            published = item.get("published_at")
+            if not published:
+                fresh.append(item)
+                continue
+            try:
+                dt = datetime.fromisoformat(published)
+            except ValueError:
+                fresh.append(item)
+                continue
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            if dt < cutoff:
+                stale.append(item)
+            else:
+                fresh.append(item)
+        return fresh, stale
+
     def process(self, query: QueryConfig) -> float | None:
         html = ""
         self.store.set_query_state(query.name, last_run_at=utcnow())
@@ -179,14 +204,24 @@ class Runner:
                     "%s: baseline stored %s items (silent)", query.name, len(items)
                 )
             else:
+                fresh, stale = self._split_stale(new_items)
+                if stale:
+                    self.store.mark_notified([item["id"] for item in stale])
+                    log.info(
+                        "%s: skipped %s stale new items (published more than %s h ago)",
+                        query.name,
+                        len(stale),
+                        self.cfg.notify.max_age_hours,
+                    )
                 log.info(
-                    "%s: %s items, %s new, %s price drops",
+                    "%s: %s items, %s new (%s stale), %s price drops",
                     query.name,
                     len(items),
-                    len(new_items),
+                    len(fresh),
+                    len(stale),
                     len(drops),
                 )
-                for item in new_items:
+                for item in fresh:
                     self._notify_new(query.name, item)
                 for item in drops:
                     self._notify_drop(query.name, item)

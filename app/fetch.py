@@ -7,7 +7,7 @@ import logging
 import random
 import time
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from curl_cffi import requests as creq
 
@@ -35,7 +35,10 @@ def normalize_avito_url(url: str) -> str:
         host = "www.avito.ru"
     if not host:
         return url
-    return parsed._replace(netloc=host).geturl()
+    query = parsed.query
+    if "s" not in parse_qs(query, keep_blank_values=True):
+        query = f"{query}&s=104" if query else "s=104"
+    return parsed._replace(netloc=host, query=query).geturl()
 
 
 class FetchError(Exception):

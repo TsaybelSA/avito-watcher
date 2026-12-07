@@ -39,6 +39,7 @@ class NotifyConfig:
     with_photo: bool = True
     max_per_minute: int = 20
     digest_every_min: int = 60
+    max_age_hours: int = 24
 
 
 @dataclass
@@ -103,6 +104,7 @@ def load_config(path: str | Path = "config.yaml") -> Config:
         with_photo=bool(notify_raw.get("with_photo", True)),
         max_per_minute=_int(notify_raw.get("max_per_minute"), 20),
         digest_every_min=_int(notify_raw.get("digest_every_min"), 60),
+        max_age_hours=_int(notify_raw.get("max_age_hours"), 24),
     )
 
     storage = StorageConfig(

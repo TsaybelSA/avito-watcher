@@ -13,6 +13,7 @@ notify:
   with_photo: true
   max_per_minute: 15
   digest_every_min: 60
+  max_age_hours: 24
 
 storage:
   retention_days: 30
